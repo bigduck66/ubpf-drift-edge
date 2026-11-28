@@ -1,0 +1,5 @@
+detector,first_alarm
+PH,2060
+CUSUM,2050
+ERR,2050
+PH_raw,137

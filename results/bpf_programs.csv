@@ -1,0 +1,12 @@
+program,text_bytes,insns,executed_insns,result
+bad_helper,24,3,,rejected@verify
+bad_loop,48,6,,rejected@run
+bad_oob,104,13,,rejected@run
+drift_cusum,1104,138,244988,2051
+drift_err,960,120,226511,2051
+drift_ph,1496,187,330714,2061
+hello,16,2,2,42
+proc_recal,1264,158,522326,34359738370
+proc_static,1000,125,436464,7224134991874
+proc_static_b22,992,124,434068,1687
+sum_array,624,78,371,4960

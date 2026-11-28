@@ -1,0 +1,7 @@
+logic,ns_per_sample_native_host
+sensor_only,12.87
+PH,13.66
+CUSUM,13.59
+ERR,13.31
+v1_static,12.91
+v2_recal,13.67
