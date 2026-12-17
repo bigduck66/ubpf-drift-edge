@@ -30,7 +30,7 @@ grep -q REPLACE_ME <<<"$RIOT_IP" && { echo "заполните RIOT_IP в $ENV";
 REPEAT="${1:-5}"
 OUT="$ROOT/results/native_runs.csv"
 mkdir -p "$ROOT/results"
-echo "step,program,text_bytes,rep,deploy_ms,execute_ms,response" > "$OUT"
+echo "step,program,text_bytes,rep,deploy_ms,execute_ms,response,execute_jit_ms,response_jit" > "$OUT"
 
 ms() { date +%s%3N; }
 fill() { local s="${1//\{file\}/$2}"; echo "${s//\{slot\}/$SLOT}"; }
@@ -52,9 +52,17 @@ step() {
         # shellcheck disable=SC2046
         resp=$($UBPF_CLI $(fill "$EXECUTE_ARGS" "$obj") 2>&1 | tail -1)
         t2=$(ms)
+        local tj=0 respj=""
+        if [[ -n "${EXECUTE_ARGS_JIT:-}" ]]; then
+            local t3; t3=$(ms)
+            # shellcheck disable=SC2046
+            respj=$($UBPF_CLI $(fill "$EXECUTE_ARGS_JIT" "$obj") 2>&1 | tail -1)
+            tj=$(( $(ms) - t3 ))
+        fi
         printf '  повтор %d: deploy %4d мс, execute %4d мс, ответ: %s\n' \
             "$rep" $((t1 - t0)) $((t2 - t1)) "$resp"
-        echo "$n,$prog,$size,$rep,$((t1 - t0)),$((t2 - t1)),\"${resp//\"/\'}\"" >> "$OUT"
+        [[ -n "${EXECUTE_ARGS_JIT:-}" ]] && printf '            JIT: execute %4d мс, ответ: %s\n' "$tj" "$respj"
+        echo "$n,$prog,$size,$rep,$((t1 - t0)),$((t2 - t1)),\"${resp//\"/\'}\",$tj,\"${respj//\"/\'}\"" >> "$OUT"
     done
     echo "  расшифровка: $(python3 "$ROOT/scripts/decode_result.py" "$prog" "$resp")"
 }
@@ -64,6 +72,7 @@ step 2  drift_cusum     "детектор CUSUM: есть ли дрейф и к�
 step 3a proc_static_b22 "адаптация параметров: B0 = 22.0"
 step 3b proc_recal      "адаптация алгоритма: перекалибровка онлайн"
 step 4  drift_err       "смена детектора на ERR (видит и рост шума)"
+step 5  proc_static     "откат (rollback) на исходную логику v1"
 
 echo
 echo "RIOT не перезапускался; все версии логики прошли через слот $SLOT."
