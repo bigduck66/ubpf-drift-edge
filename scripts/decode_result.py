@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Расшифровка значения r0 программы:  decode_result.py <program> <ответ CLI>.
-Берёт последнее целое число из ответа устройства."""
 import re
 import sys
 

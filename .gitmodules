@@ -1,0 +1,3 @@
+[submodule "third_party/micro-bpf"]
+	path = third_party/micro-bpf
+	url = https://github.com/SzymonKubica/micro-bpf

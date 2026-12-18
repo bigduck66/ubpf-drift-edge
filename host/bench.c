@@ -1,15 +1,3 @@
-/*
- * Хост-бенчмарк: качество детекторов и логики обработки на множестве
- * прогонов (seed'ов). Использует ровно те же заголовки, что и eBPF-программы,
- * поэтому оценивает именно тот алгоритм, который будет загружен на устройство.
- *
- * Выходные файлы (в каталог argv[1], по умолчанию results/):
- *   detectors.csv  — по сценарию и детектору: доля ложных тревог,
- *                    доля обнаружений, средняя/медианная задержка;
- *   processing.csv — доля аномалий до/после T0 для v1 static и v2 recal;
- *   timing.csv     — нативное время на отсчёт (нс) для каждой логики;
- *   trace_<scn>.csv— одна траектория (seed=1) для графиков.
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,13 +9,12 @@
 #define RUNS   200
 #define NS     4096
 #define TT0    2048
-#define DET_RAW DET_COUNT  /* PH по «сырому» y без модели — антипример */
+#define DET_RAW DET_COUNT
 #define NDET   (DET_COUNT + 1)
 
 static const char *SCN_NAME[SCN_COUNT] = {"none", "abrupt", "gradual", "variance", "virtual"};
 static const char *DET_NAME[NDET] = {"PH", "CUSUM", "ERR", "PH_raw"};
 
-/* первая тревога детектора det в прогоне (seed, scn); -1 если не было */
 static int first_alarm(int det, u64 seed, u32 scn)
 {
     sensor_t s;
@@ -167,12 +154,6 @@ static void bench_timing(const char *dir)
     fclose(f);
 }
 
-/*
- * Компромисс «ложные тревоги / задержка» для CUSUM: перебор порога h
- * (k фиксирован = 1 sigma). Ложные тревоги — на сценарии none,
- * задержка — на gradual (самый трудный для обнаружения сдвиг среднего).
- * Логика повторяет cusum_update, но с параметрами во время выполнения.
- */
 static void bench_sweep(const char *dir)
 {
     const double hs[] = {0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0};
@@ -237,7 +218,7 @@ static void dump_traces(const char *dir)
                     (y - model_predict(x)) / 65536.0, a1, a2);
         }
         fclose(f);
-        /* индексы первых тревог для этой траектории */
+
         snprintf(path, sizeof path, "%s/trace_%s_alarms.csv", dir, SCN_NAME[scn]);
         f = fopen(path, "w");
         fprintf(f, "detector,first_alarm\n");

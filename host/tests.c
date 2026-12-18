@@ -1,4 +1,3 @@
-/* Юнит-тесты ядра (хост). Запуск: make test */
 #include <stdio.h>
 #include <math.h>
 

@@ -12,10 +12,14 @@
 ## Шаг 0. Инструменты (один раз)
 
 ```bash
-sudo apt install gcc-arm-none-eabi dfu-util
+git submodule update --init --recursive   # µBPF и RIOT
+sudo apt install gcc-arm-none-eabi dfu-util clang llvm rustup python3-serial
 sudo usermod -aG dialout $USER            # доступ к /dev/ttyACM*, потом перелогиниться
-rustup target add thumbv7em-none-eabihf   # сервер µBPF частично на Rust
+rustup toolchain install stable --profile minimal -t thumbv7em-none-eabihf
 ```
+
+Новая плата определяется как `0483:572a WeAct Studio HID Bootloader`. Это заводской
+загрузчик, прошивка RIOT его стирает. DFU зашит в сам чип и доступен всегда.
 
 Вход в загрузчик (нужен только для самой первой прошивки): зажать BOOT0,
 нажать и отпустить NRST, отпустить BOOT0. Проверка:
@@ -34,17 +38,25 @@ make BOARD=weact-f411ce flash term
 ## Шаг 2. Нативный baseline на плате (без сети)
 
 ```bash
-cd board/native_bench
-make BOARD=weact-f411ce flash term
+make -C board/native_bench
+scripts/board_run.py board/native_bench/bin/weact-f411ce/ubpf_native_bench.bin \
+    --send g --until '# done'
 ```
 
-Печатает CSV: `program,result,min_us,avg_us`. Результаты должны совпасть
-с эталоном (2061, 2051, 2051, 7224134991874, 34359738370). Сохранить вывод
-в `results/board_native.csv`. Размер прошивки:
+`board_run.py` сам переводит плату в DFU, прошивает и читает вывод. Бенчмарк ждёт
+символ `g`: RIOT отбрасывает вывод в USB, пока порт никто не открыл.
+
+## Шаг 2а. Интерпретатор, JIT и нативный код (без сети)
 
 ```bash
-arm-none-eabi-size bin/weact-f411ce/ubpf_native_bench.elf
+make -C board/ubpf_bench                # JIT с исправлениями
+make -C board/ubpf_bench JIT=upstream   # штатный JIT µBPF
+scripts/board_run.py board/ubpf_bench/bin/weact-f411ce/ubpf_bench_fixed.bin --timeout 1
+scripts/board_compare.py --csv results/board_ubpf_fixed.csv
+scripts/board_ota.py --csv results/board_ota.csv      # горячая замена и откат по USB
 ```
+
+Результаты и ограничения JIT: `docs/experiments.md`, раздел E6.
 
 ## Шаг 3. Сервер µBPF на плате
 

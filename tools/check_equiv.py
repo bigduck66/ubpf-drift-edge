@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""
-Сверка: результат байткода (эталонная VM) == результат нативной сборки
-той же программы, и негативные тесты падают ровно там, где должны.
-
-  python3 tools/check_equiv.py                 # проверка
-  python3 tools/check_equiv.py --csv out.csv   # + таблица размеров/инструкций
-"""
 import argparse
 import csv
 import os
@@ -13,13 +6,12 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-import ebpf_ref_vm as vm  # noqa: E402
+import ebpf_ref_vm as vm
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BPF = os.path.join(ROOT, "build", "bpf")
 HOST = os.path.join(ROOT, "build", "host")
 
-# негативный тест -> (ожидаемый этап, фрагмент сообщения)
 NEGATIVE = {
     "bad_helper": ("verify", "хелпера"),
     "bad_oob": ("run", "вне разрешённых регионов"),

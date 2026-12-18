@@ -1,29 +1,9 @@
 #!/usr/bin/env bash
-#
-# Демонстрация адаптивного цикла на µBPF (RIOT native), БЕЗ перезапуска RIOT:
-#
-#   1. v1 static        — исходная логика обработки (после дрейфа «врёт»)
-#   2. drift_cusum      — детектор дрейфа фиксирует изменение
-#   3a. proc_static_b22 — адаптация №1: та же логика, новые параметры модели
-#   3b. proc_recal      — адаптация №2: новый алгоритм (перекалибровка)
-#   4. drift_err        — смена детектора (для дрейфа дисперсии)
-#
-# Каждая программа грузится в ОДИН И ТОТ ЖЕ слот — это и есть замена логики
-# «на лету». Для каждого шага логируются: размер .text, время deploy и
-# execute (сквозное, со стороны хоста), ответ устройства.
-#
-# Перед запуском:
-#   - в другом терминале: cd $MICRO_BPF/micro-bpf-server && make BOARD=native term
-#   - заполнен scripts/ubpf.env (см. ubpf.env.example)
-#   - собраны программы: make bpf
-#
-# Использование:  scripts/native_demo.sh [число_повторов]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV="$ROOT/scripts/ubpf.env"
 [[ -f "$ENV" ]] || { echo "нет $ENV — скопируйте ubpf.env.example и заполните"; exit 1; }
-# shellcheck source=/dev/null
 source "$ENV"
 grep -q REPLACE_ME <<<"$RIOT_IP" && { echo "заполните RIOT_IP в $ENV"; exit 1; }
 
@@ -45,17 +25,14 @@ step() {
     for rep in $(seq 1 "$REPEAT"); do
         local t0 t1 t2 resp
         t0=$(ms)
-        # shellcheck disable=SC2046
         $UBPF_CLI $(fill "$DEPLOY_ARGS" "$obj") > /tmp/ubpf_deploy.log 2>&1 \
             || { echo "deploy упал, см. /tmp/ubpf_deploy.log"; cat /tmp/ubpf_deploy.log; exit 1; }
         t1=$(ms)
-        # shellcheck disable=SC2046
         resp=$($UBPF_CLI $(fill "$EXECUTE_ARGS" "$obj") 2>&1 | tail -1)
         t2=$(ms)
         local tj=0 respj=""
         if [[ -n "${EXECUTE_ARGS_JIT:-}" ]]; then
             local t3; t3=$(ms)
-            # shellcheck disable=SC2046
             respj=$($UBPF_CLI $(fill "$EXECUTE_ARGS_JIT" "$obj") 2>&1 | tail -1)
             tj=$(( $(ms) - t3 ))
         fi

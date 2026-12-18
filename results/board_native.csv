@@ -1,0 +1,7 @@
+program,result,min_us,avg_us
+sensor_only,269504555,6742,6746
+drift_ph,2061,5517,5518
+drift_cusum,2051,5917,5918
+drift_err,2051,3740,3741
+proc_static,7224134991874,7104,7105
+proc_recal,34359738370,9728,9729

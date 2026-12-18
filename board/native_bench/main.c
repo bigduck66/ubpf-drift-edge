@@ -1,14 +1,7 @@
-/*
- * Нативный baseline на микроконтроллере.
- *
- * Выполняет ту же логику, что и eBPF-программы из bpf/, с теми же
- * параметрами, и печатает результат (он должен совпасть с ответом µBPF)
- * и время выполнения в микросекундах. Каждая программа прогоняется
- * REPEAT раз, печатаются минимум и среднее.
- */
 #include <stdio.h>
 #include "ztimer.h"
 #include "fmt.h"
+#include "periph_conf.h"
 
 #include "prog.h"
 #include "model.h"
@@ -74,10 +67,10 @@ static const struct { const char *name; u64 (*fn)(void); } progs[] = {
     { "proc_recal",  run_proc_recal },
 };
 
-int main(void)
+static void bench(void)
 {
-    printf("ubpf native bench: N_SAMPLES=%d SCENARIO=%d REPEAT=%d\n",
-           N_SAMPLES, SCENARIO, REPEAT);
+    printf("# ubpf native bench: N_SAMPLES=%d SCENARIO=%d REPEAT=%d core=%lu Hz\n",
+           N_SAMPLES, SCENARIO, REPEAT, (unsigned long)CLOCK_CORECLOCK);
     printf("program,result,min_us,avg_us\n");
     for (unsigned i = 0; i < sizeof(progs) / sizeof(progs[0]); i++) {
         u64 res = 0;
@@ -90,10 +83,18 @@ int main(void)
             sum += dt;
         }
         char buf[24];
-        buf[fmt_u64_dec(buf, res)] = '\0';   /* newlib-nano не печатает %llu */
+        buf[fmt_u64_dec(buf, res)] = '\0';
         printf("%s,%s,%lu,%lu\n", progs[i].name, buf,
                (unsigned long)min, (unsigned long)(sum / REPEAT));
     }
-    puts("done");
+    puts("# done");
+}
+
+int main(void)
+{
+
+    while (1) {
+        if (getchar() == 'g') bench();
+    }
     return 0;
 }

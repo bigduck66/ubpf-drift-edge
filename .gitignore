@@ -2,3 +2,6 @@ build/
 scripts/ubpf.env
 __pycache__/
 *.pyc
+bin/
+board/ubpf_server/firmware/
+board/ubpf_server/keys/

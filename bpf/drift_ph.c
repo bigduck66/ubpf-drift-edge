@@ -1,8 +1,3 @@
-/*
- * Детектор дрейфа PH поверх модели y_hat = A0*x + B0.
- * Прогоняет N_SAMPLES отсчётов сценария SCENARIO (изменение в T0).
- * Возврат: индекс первой тревоги + 1 (0 — тревоги не было).
- */
 #include "prog.h"
 #include "model.h"
 #include "detectors.h"

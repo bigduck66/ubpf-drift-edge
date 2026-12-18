@@ -1,0 +1,13 @@
+program,mode,status,correct,expected,result,load_us,min_us,avg_us,heap_peak,stack_used,code_bytes,error,text_bytes,elf_bytes
+sum_array,jit,ok,1,4960,4960,4349,13,13,1916,4328,294,,624,904
+fletcher16,jit,error,0,5439,,,,,,,,[JIT] Instruction MOV with negative immediate 0xfffffe40 which does not fit into 8 bits.,288,568
+drift_ph_32,jit,error,0,2061,,,,,,,,[JIT] Instruction MOV with negative immediate 0x9e3779b9 which does not fit into 8 bits.,1232,1512
+drift_cusum_32,jit,error,0,2052,,,,,,,,[JIT] Instruction MOV with negative immediate 0x9e3779b9 which does not fit into 8 bits.,944,1224
+drift_err_32,jit,error,0,2053,,,,,,,,[JIT] Instruction MOV with negative immediate 0x9e3779b9 which does not fit into 8 bits.,872,1152
+proc_static_32,jit,error,0,113246208,,,,,,,,[JIT] Instruction MOV with negative immediate 0x9e3779b9 which does not fit into 8 bits.,856,1136
+proc_recal_32,jit,error,0,1114113,,,,,,,,[JIT] Instruction MOV with negative immediate 0x9e3779b9 which does not fit into 8 bits.,1064,1344
+drift_ph,jit,error,0,2061,,,,,,,,[JIT] Instruction MOV with negative immediate 0x893376d0 which does not fit into 8 bits.,1496,1776
+drift_cusum,jit,error,0,2051,,,,,,,,[JIT] Instruction MOV with negative immediate 0x893376d0 which does not fit into 8 bits.,1104,1384
+drift_err,jit,error,0,2051,,,,,,,,[JIT] Instruction MOV with negative immediate 0x893376d0 which does not fit into 8 bits.,960,1240
+proc_static,jit,error,0,7224134991874,,,,,,,,[JIT] Instruction MOV with negative immediate 0x893376d0 which does not fit into 8 bits.,1000,1280
+proc_recal,jit,error,0,34359738370,,,,,,,,[JIT] Instruction MOV with negative immediate 0x893376d0 which does not fit into 8 bits.,1264,1544

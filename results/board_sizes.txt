@@ -1,0 +1,5 @@
+   text	   data	    bss	    dec	    hex	filename
+ 143628	    244	  32124	 175996	  2af7c	board/ubpf_bench/bin/weact-f411ce/ubpf_bench_fixed.elf
+ 141172	    244	  32124	 173540	  2a5e4	board/ubpf_bench/bin/weact-f411ce/ubpf_bench_upstream.elf
+  24540	    168	   4648	  29356	   72ac	board/native_bench/bin/weact-f411ce/ubpf_native_bench.elf
+  20872	    168	   4648	  25688	   6458	third_party/micro-bpf/RIOT/examples/hello-world/bin/weact-f411ce/hello-world.elf

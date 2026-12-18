@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Графики по results/*.csv  ->  results/fig_*.png.   python3 scripts/plot.py results"""
 import csv
 import os
 import sys
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 D = sys.argv[1] if len(sys.argv) > 1 else "results"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -37,7 +36,6 @@ def save(fig, name):
 SCN_RU = {"abrupt": "внезапный (b += 2)", "gradual": "постепенный (a: 0.8→1.0)",
           "variance": "рост шума (σ ×3)", "virtual": "виртуальный (сдвиг x)", "none": "без изменений"}
 
-# 1. траектории остатков и моменты тревог
 fig, axes = plt.subplots(4, 1, figsize=(9, 9), sharex=True)
 for ax, scn in zip(axes, ["abrupt", "gradual", "variance", "virtual"]):
     tr = rd(f"trace_{scn}.csv")
@@ -60,7 +58,6 @@ for ax, scn in zip(axes, ["abrupt", "gradual", "variance", "virtual"]):
 axes[-1].set_xlabel("номер отсчёта t")
 save(fig, "fig_traces.png")
 
-# 2. задержка обнаружения по детекторам
 det = [r for r in rd("detectors.csv") if r["detector"] != "PH_raw"]
 scns = ["abrupt", "gradual", "variance"]
 fig, ax = plt.subplots(figsize=(9, 4))
@@ -82,7 +79,6 @@ ax.set_title("Задержка обнаружения дрейфа (200 прог
 ax.legend(loc="upper left", ncol=3)
 save(fig, "fig_detection_delay.png")
 
-# 3. качество логики обработки до/после обновления
 pr = rd("processing.csv")
 scns = ["none", "abrupt", "gradual", "variance", "virtual"]
 fig, ax = plt.subplots(figsize=(9, 4))
@@ -104,7 +100,6 @@ ax.set_title("Ложные аномалии после изменения: ст�
 ax.legend(loc="upper right")
 save(fig, "fig_processing.png")
 
-# 4. CUSUM: компромисс порога (две отдельные панели, без второй оси)
 sw = rd("cusum_sweep.csv")
 h = [float(r["h_sigma"]) for r in sw]
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.5))
@@ -121,7 +116,6 @@ a2.set_xlim(2.5, 10.5); a1.set_xlim(0, 10.5)
 a1.text(9.7, 50, "по умолч.\nh = 10σ", ha="right", fontsize=8, color=INK2)
 save(fig, "fig_cusum_sweep.png")
 
-# 5. размеры eBPF-программ
 p = os.path.join(D, "bpf_programs.csv")
 if os.path.exists(p):
     bp = [r for r in rd("bpf_programs.csv") if not r["result"].startswith("rejected") and r["program"] != "hello"]
@@ -137,3 +131,56 @@ if os.path.exists(p):
     ax.grid(axis="y", visible=False)
     ax.set_xlim(0, max(vals) * 1.15)
     save(fig, "fig_bpf_sizes.png")
+
+if os.path.exists(os.path.join(D, "board_ubpf_fixed.csv")):
+    bd = {(r["program"], r["mode"]): int(r["min_us"]) / 1000
+          for r in rd("board_ubpf_fixed.csv") if r["correct"] == "1"}
+    progs = [("drift_ph_32", "детектор PH"), ("drift_cusum_32", "детектор CUSUM"),
+             ("drift_err_32", "детектор ERR"), ("proc_static_32", "логика v1"),
+             ("proc_recal_32", "логика v2")]
+    modes = [("native", "нативный код", "#257de0"), ("jit", "JIT", "#f47230"),
+             ("text", "интерпретатор", "#00b894")]
+    fig, ax = plt.subplots(figsize=(9, 3.8))
+    for m, name, color in modes:
+        v = [bd[p, m] for p, _ in progs]
+        ax.plot(v, range(len(progs)), "o", color=color, ms=10, mec="white", mew=2, label=name, clip_on=False)
+        for i, x in enumerate(v):
+            ax.annotate((f"{x:.1f}" if x < 20 else f"{x:.0f}").replace(".", ","), (x, i), (0, 8),
+                        textcoords="offset points", ha="center", fontsize=8, color=INK)
+    ax.set_xscale("log")
+    ax.set_xlim(0.7, 600)
+    ax.set_xticks([1, 10, 100], ["1", "10", "100"])
+    ax.set_yticks(range(len(progs)), [n for _, n in progs])
+    ax.set_ylim(len(progs) - 0.5, -0.7)
+    ax.grid(axis="x", which="minor", visible=False)
+    ax.set_xlabel("время прогона, мс (логарифмическая шкала)")
+    fig.suptitle("Время выполнения на плате STM32F411, 96 МГц (32-битные программы)",
+                 x=0.01, ha="left", fontsize=11, color=INK)
+    fig.legend(loc="upper left", bbox_to_anchor=(0.005, 0.94), ncol=3, fontsize=9)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.savefig(os.path.join(D, "fig_board_time.png"))
+    plt.close(fig)
+    print("  ", os.path.join(D, "fig_board_time.png"))
+
+if os.path.exists(os.path.join(D, "board_ota.csv")) and os.path.exists(os.path.join(D, "board_reflash.csv")):
+    def median(v):
+        v = sorted(v)
+        return (v[len(v) // 2] + v[(len(v) - 1) // 2]) / 2
+
+    ota = [r for r in rd("board_ota.csv") if r["deliver_ms"]]
+    fw = [r for r in rd("board_reflash.csv") if "native" in r["firmware"]]
+    size = [median([int(r["elf_bytes"]) for r in ota]) / 1000, median([int(r["bytes"]) for r in fw]) / 1000]
+    secs = [median([float(r["deliver_ms"]) for r in ota]) / 1000, median([float(r["reflash_s"]) for r in fw])]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 2.5), sharey=True)
+    for ax, v, title, labels in (
+            (axes[0], size, "Передаётся, КБ", [f"{x:.1f}".replace(".", ",") for x in size]),
+            (axes[1], secs, "Время обновления, с", [f"{x:.2f}".replace(".", ",") for x in secs])):
+        ax.barh([0, 1], v, height=0.4, color="#257de0")
+        for i, x in enumerate(v):
+            ax.annotate(labels[i], (x, i), (5, 0), textcoords="offset points", va="center", fontsize=9, color=INK)
+        ax.set_yticks([0, 1], ["программа µBPF", "перепрошивка"])
+        ax.set_ylim(1.5, -0.5)
+        ax.set_xlim(0, max(v) * 1.18)
+        ax.grid(axis="y", visible=False)
+        ax.set_title(title, loc="left")
+    save(fig, "fig_board_update.png")

@@ -24,12 +24,10 @@ import sys
 
 MASK64 = (1 << 64) - 1
 STACK_SIZE = 512
-STACK_BASE = 0x1000_0000          # условный адрес начала стека
-CTX_BASE = 0x2000_0000            # условный адрес контекста
+STACK_BASE = 0x1000_0000
+CTX_BASE = 0x2000_0000
 CTX_SIZE = 64
 
-# Хелперы, которые разрешено вызывать (номер -> имя). Программы этого
-# проекта хелперов не используют; список оставлен для расширения.
 ALLOWED_HELPERS = {}
 
 
@@ -41,7 +39,6 @@ class RuntimeFault(Exception):
     pass
 
 
-# ---------------------------------------------------------------- ELF
 def load_elf(path):
     data = open(path, "rb").read()
     if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
@@ -64,13 +61,12 @@ def load_elf(path):
     for s in secs:
         if s["name"].startswith((".data", ".rodata", ".bss")) and s["size"]:
             problems.append(f"секция {s['name']} ({s['size']} Б): нужны глобальные данные")
-        if s["type"] in (4, 9) and s["size"]:  # SHT_RELA / SHT_REL
+        if s["type"] in (4, 9) and s["size"]:
             problems.append(f"релокации {s['name']}")
     code = data[text["off"]:text["off"] + text["size"]]
     return code, problems
 
 
-# ---------------------------------------------------------------- decode
 def decode(code):
     if len(code) % 8:
         raise VerifyError("длина .text не кратна 8")
@@ -93,29 +89,29 @@ def verify(insns):
         cls = op & 7
         if dst > 10 or src > 10:
             raise VerifyError(f"insn {i}: неверный регистр")
-        if op == 0x18:                         # lddw занимает 2 слота
+        if op == 0x18:
             if i + 1 >= n:
                 raise VerifyError(f"insn {i}: обрезанный lddw")
             if src != 0:
                 raise VerifyError(f"insn {i}: lddw с псевдо-источником {src} (map/глобальные данные)")
             i += 2
             continue
-        if cls in (4, 7):                      # ALU / ALU64
+        if cls in (4, 7):
             code = op & 0xF0
-            if code == 0xD0:                   # END (bswap)
+            if code == 0xD0:
                 pass
             elif code not in ALU_OPS:
                 raise VerifyError(f"insn {i}: неизвестная ALU-операция {op:#x}")
             if dst == 10:
                 raise VerifyError(f"insn {i}: запись в r10 (frame pointer)")
-        elif cls == 5:                         # JMP
+        elif cls == 5:
             code = op & 0xF0
-            if code == 0x80:                   # call
+            if code == 0x80:
                 if src != 0:
                     raise VerifyError(f"insn {i}: bpf-to-bpf вызов (src={src}) не поддерживается")
                 if imm not in ALLOWED_HELPERS:
                     raise VerifyError(f"insn {i}: вызов неразрешённого хелпера #{imm}")
-            elif code == 0x90:                 # exit
+            elif code == 0x90:
                 pass
             elif code == 0x00 or code in JMP_OPS:
                 t = i + 1 + off
@@ -125,7 +121,7 @@ def verify(insns):
                 raise VerifyError(f"insn {i}: неизвестный переход {op:#x}")
         elif cls == 6:
             raise VerifyError(f"insn {i}: класс JMP32 не поддерживается (соберите с -mcpu=v2)")
-        elif cls in (1, 2, 3):                 # LDX / ST / STX
+        elif cls in (1, 2, 3):
             mode = op & 0xE0
             if mode != 0x60:
                 raise VerifyError(f"insn {i}: режим памяти {mode:#x} (атомики/abs/ind) не поддерживается")
@@ -137,7 +133,6 @@ def verify(insns):
         raise VerifyError("последняя инструкция не exit/ja")
 
 
-# ---------------------------------------------------------------- run
 def s64(x):
     x &= MASK64
     return x - (1 << 64) if x >> 63 else x
@@ -201,7 +196,7 @@ def run(insns, max_insns=50_000_000):
             elif code == 0xD0:
                 width = imm
                 v = reg[dst] & ((1 << width) - 1)
-                if op & 8:  # to big-endian => swap on LE host
+                if op & 8:
                     v = int.from_bytes(v.to_bytes(width // 8, "little"), "big")
                 reg[dst] = v
                 continue
@@ -209,12 +204,12 @@ def run(insns, max_insns=50_000_000):
                 raise RuntimeFault(f"ALU {op:#x}")
             reg[dst] = r & m
             continue
-        if cls == 1:  # LDX
+        if cls == 1:
             size = sizes[op & 0x18]
             buf, o = region((reg[src] + off) & MASK64, size)
             reg[dst] = struct.unpack_from(fmts[size], buf, o)[0]
             continue
-        if cls in (2, 3):  # ST / STX
+        if cls in (2, 3):
             size = sizes[op & 0x18]
             buf, o = region((reg[dst] + off) & MASK64, size)
             val = (imm if cls == 2 else reg[src]) & ((1 << (8 * size)) - 1)

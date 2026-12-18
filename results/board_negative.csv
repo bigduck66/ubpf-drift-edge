@@ -1,0 +1,5 @@
+program,mode,response
+bad_helper,text,"ROW slot,text,error,,,,,,,,Error: unknown helper function (id: 0x3e7)"
+bad_helper,jit,"ROW slot,jit,error,,,,,,,,[JIT] Error: unknown helper function (id: 0x3e7)"
+bad_oob,text,"ROW slot,text,error,,,,,,,,Error: out of bounds memory store (insn #11), addr 0x20010868, size 8"
+bad_loop,text,нет ответа за 10 с
