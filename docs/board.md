@@ -6,6 +6,9 @@
 
 В RIOT плата называется `weact-f411ce`, прошивается по USB (DFU).
 
+Каждый шаг начинается из корня репозитория `ubpf-drift-edge`. µBPF подключён
+сабмодулем в `third_party/micro-bpf`.
+
 ## Шаг 0. Инструменты (один раз)
 
 ```bash
@@ -21,7 +24,7 @@ rustup target add thumbv7em-none-eabihf   # сервер µBPF частично 
 ## Шаг 1. Проверка платы: hello-world
 
 ```bash
-cd ~/micro-bpf/RIOT/examples/hello-world      # или examples/basic/hello-world
+cd third_party/micro-bpf/RIOT/examples/hello-world      # или examples/basic/hello-world
 make BOARD=weact-f411ce flash term
 ```
 
@@ -31,8 +34,8 @@ make BOARD=weact-f411ce flash term
 ## Шаг 2. Нативный baseline на плате (без сети)
 
 ```bash
-cd ~/ubpf-drift-edge/board/native_bench
-make BOARD=weact-f411ce RIOTBASE=$HOME/micro-bpf/RIOT flash term
+cd board/native_bench
+make BOARD=weact-f411ce flash term
 ```
 
 Печатает CSV: `program,result,min_us,avg_us`. Результаты должны совпасть
@@ -58,7 +61,7 @@ endif
 Сборка и прошивка:
 
 ```bash
-cd ~/micro-bpf/micro-bpf-server
+cd third_party/micro-bpf/micro-bpf-server
 make BOARD=weact-f411ce flash term
 ```
 
@@ -86,7 +89,7 @@ sudo ip link set <iface> up
 `EXECUTE_ARGS_JIT` (флаг выбора JIT взять из `cargo run -- execute --help`).
 
 ```bash
-cd ~/ubpf-drift-edge
+cd <корень репозитория>
 make bpf
 scripts/native_demo.sh 5
 ```

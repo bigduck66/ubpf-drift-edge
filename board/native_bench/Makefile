@@ -1,11 +1,11 @@
 # Нативный baseline на плате: та же логика, что в bpf/*.c, но скомпилированная
 # прямо в прошивку RIOT (без виртуальной машины). Время меряется ztimer_usec.
 #
-#   make BOARD=weact-f411ce RIOTBASE=$HOME/micro-bpf/RIOT flash term
+#   make BOARD=weact-f411ce flash term
 #
 APPLICATION = ubpf_native_bench
 BOARD ?= weact-f411ce
-RIOTBASE ?= $(CURDIR)/../../../micro-bpf/RIOT
+RIOTBASE ?= $(CURDIR)/../../third_party/micro-bpf/RIOT
 DEVELHELP ?= 0
 QUIET ?= 1
 
